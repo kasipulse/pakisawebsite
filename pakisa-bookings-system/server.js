@@ -8,7 +8,7 @@ import { fileURLToPath } from "url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
-// 0. LIGHTWEIGHT PING ROUTE (Placed at the very top to bypass middleware & DB during cold starts)
+// 0. LIGHTWEIGHT PING ROUTE
 app.get("/api/ping", (req, res) => {
     res.status(200).send("OK");
 });
@@ -32,16 +32,53 @@ try {
     process.exit(1);
 }
 
-// 1. BOOTSTRAP ROUTE (Added .limit to prevent 'output too large' errors)
+// ===== NEW: Meta WhatsApp Cloud API helper =====
+async function sendWhatsApp(toNumber, bodyText) {
+    const token   = process.env.WHATSAPP_TOKEN;
+    const phoneId = process.env.WHATSAPP_PHONE_ID;
+    if (!token || !phoneId || !toNumber) return;
+
+    // Normalise SA local (0XXXXXXXXX) → E.164 (+27XXXXXXXXX)
+    let e164 = String(toNumber).replace(/[^\d+]/g, "");
+    if (/^0\d{9}$/.test(e164)) e164 = "+27" + e164.slice(1);
+    if (!e164.startsWith("+")) e164 = "+" + e164;
+
+    try {
+        const res = await fetch(
+            `https://graph.facebook.com/v19.0/${phoneId}/messages`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    messaging_product: "whatsapp",
+                    to: e164,
+                    type: "text",
+                    text: { body: bodyText }
+                })
+            }
+        );
+        if (!res.ok) {
+            console.error("WhatsApp send failed:", toNumber, await res.text());
+        }
+    } catch (e) {
+        console.error("WhatsApp send error:", toNumber, e.message);
+    }
+}
+// ===== END NEW =====
+
+// 1. BOOTSTRAP ROUTE
 app.get("/api/bootstrap", async (req, res) => {
     try {
         const [driversSnap, vehiclesSnap] = await Promise.all([
-            db.collection("drivers").limit(100).get(), 
+            db.collection("drivers").limit(100).get(),
             db.collection("vehicles").limit(100).get()
         ]);
-        res.json({ 
-            drivers: driversSnap.docs.map(d => ({ id: d.id, ...d.data() })), 
-            vehicles: vehiclesSnap.docs.map(v => ({ id: v.id, ...v.data() })) 
+        res.json({
+            drivers: driversSnap.docs.map(d => ({ id: d.id, ...d.data() })),
+            vehicles: vehiclesSnap.docs.map(v => ({ id: v.id, ...v.data() }))
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -55,7 +92,7 @@ app.post("/api/book", async (req, res) => {
 
         let toRecipients = [];
         if (depot === "FedEx") {
-            toRecipients = (shift === "Morning") 
+            toRecipients = (shift === "Morning")
                 ? ["SSASOC@fedex.com", "moeketsi.malema@fedex.com", "petrus.mphutlane@fedex.com", "SSASecurityControlRoom@corp.ds.fedex.com", "moeketsi.ncongwane@fedex.com"]
                 : ["SSASOC@fedex.com", "lucky.mokoena@fedex.com", "ntomibikayise.mntande.osv@fedex.com", "SSASecurityControlRoom@corp.ds.fedex.com", "ambani.muilambudzi@fedex.com", "stshabalala@fedex.com", "sipho.manaka@fedex.com", "selby.mufamadi@fedex.com", "valdemiro.macome@fedex.com"];
         } else if (depot === "Brima") {
@@ -74,7 +111,27 @@ app.post("/api/book", async (req, res) => {
         });
 
         await db.collection("bookings").add({ ...req.body, timestamp: admin.firestore.FieldValue.serverTimestamp() });
-        
+
+        // ===== NEW: WhatsApp supervisors (non-fatal) =====
+        try {
+            const sups = Array.isArray(req.body.supervisorNumbers)
+                ? req.body.supervisorNumbers
+                : [];
+
+            const waText =
+                `New Pakisa booking for ${depot} (${shift})\n` +
+                `Vehicle: ${vehicle}\n` +
+                `Drivers:\n${drivers.map(d => `- ${d.name} ${d.surname} (ID ${d.idNumber})`).join("\n")}\n\n` +
+                `Reply APPROVED or REJECTED.`;
+
+            await Promise.allSettled(
+                sups.map(s => sendWhatsApp(s.phone, waText))
+            );
+        } catch (e) {
+            console.error("WhatsApp notify failed (non-fatal):", e);
+        }
+        // ===== END NEW =====
+
         res.json({ success: true });
     } catch (err) {
         console.error("Booking Error:", err);
