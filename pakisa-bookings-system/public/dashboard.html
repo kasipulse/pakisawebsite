@@ -22,6 +22,23 @@
         .loader-bar { width: 200px; height: 4px; background: #e5e7eb; border-radius: 2px; overflow: hidden; }
         .loader-progress { width: 40%; height: 100%; background: #2563eb; animation: load 1.5s infinite; }
         @keyframes load { 0% { margin-left: -50%; } 100% { margin-left: 100%; } }
+
+        /* Supervisor Panel Styles */
+        .supervisor-panel {
+            margin-top: 15px;
+            padding: 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #f9fafb;
+            display: none; 
+        }
+        .sup-row {
+            display: flex; justify-content: space-between;
+            padding: 4px 0; border-bottom: 1px dashed #e5e7eb;
+            font-size: 13px;
+        }
+        .sup-row:last-child { border-bottom: none; }
+        .sup-phone { color: #2563eb; text-decoration: none; font-weight: 500; }
     </style>
 </head>
 <body>
@@ -49,10 +66,18 @@
     </select>
 
     <label>Shift</label>
-    <select id="shift">
+    <select id="shift" onchange="updateSupervisorPanel()">
         <option value="Morning">Morning</option>
         <option value="Night">Night</option>
     </select>
+
+    <!-- Supervisor Panel -->
+    <div id="supervisorPanel" class="supervisor-panel">
+        <div style="font-size: 12px; font-weight: bold; color: #374151; margin-bottom: 6px;">
+            Supervisors to be notified (WhatsApp):
+        </div>
+        <div id="supervisorList"></div>
+    </div>
 
     <label>Vehicle</label>
     <select id="vehicle"></select>
@@ -72,12 +97,49 @@
 <script>
 const API_BASE = ""; 
 
+const SUPERVISOR_NUMBERS = {
+  FedEx: {
+    Morning: [
+      { name: "Moeketsi Malema",    phone: "0710054944" },
+      { name: "Lefu Mputlane",      phone: "0660455720" }
+    ],
+    Night: [
+      { name: "Lucky Mokoena",      phone: "0660455581" },
+      { name: "Ambani Muilambudzi", phone: "0724347174" }
+    ]
+  },
+  Brima: {
+    Morning:   [ { name: "Brima Supervisor", phone: "0723385580" } ],
+    Night:     [ { name: "Brima Supervisor", phone: "0723385580" } ]
+  }
+};
+
+function updateSupervisorPanel() {
+    const depot = document.getElementById("depot").value;
+    const shift = document.getElementById("shift").value;
+    const panel = document.getElementById("supervisorPanel");
+    const listEl = document.getElementById("supervisorList");
+
+    const sups = SUPERVISOR_NUMBERS?.[depot]?.[shift] ?? [];
+    
+    if (sups.length > 0) {
+        panel.style.display = "block";
+        listEl.innerHTML = sups.map(s => `
+            <div class="sup-row">
+                <span>${s.name}</span>
+                <a class="sup-phone" href="https://wa.me/27${s.phone.replace(/^0/, "")}" target="_blank">${s.phone}</a>
+            </div>
+        `).join("");
+    } else {
+        panel.style.display = "none";
+    }
+}
+
 async function initUI() {
     try {
         const res = await fetch(`${API_BASE}/api/bootstrap`);
         const data = await res.json();
         
-        // Displays current user
         document.getElementById("userDisplay").innerText = "User: " + (data.currentUser || "Driver");
         
         const vSelect = document.getElementById("vehicle");
@@ -88,6 +150,8 @@ async function initUI() {
             const val = JSON.stringify({name: d.name, surname: d.surname, idNumber: d.idNumber});
             dSelects.forEach(sel => sel.innerHTML += `<option value='${val}'>${d.name} ${d.surname}</option>`);
         });
+        
+        updateSupervisorPanel(); // Initialize panel
         
         document.getElementById("loader").style.display = "none";
     } catch (e) {
@@ -100,18 +164,26 @@ function toggleShift() {
     const shift = document.getElementById("shift");
     shift.disabled = (depot === "Brima");
     if (depot === "Brima") shift.value = "Night";
+    
+    updateSupervisorPanel(); // Update panel
 }
 
 async function submitBooking() {
+    const depot = document.getElementById("depot").value;
+    const shift = document.getElementById("shift").value;
+    
+    const supervisorNumbers = SUPERVISOR_NUMBERS?.[depot]?.[shift] ?? [];
+
     const payload = {
-        depot: document.getElementById("depot").value,
-        shift: document.getElementById("shift").value,
+        depot: depot,
+        shift: shift,
         vehicle: document.getElementById("vehicle").value,
         drivers: [
             JSON.parse(document.getElementById("driver1").value),
             ...(document.getElementById("driver2").value ? [JSON.parse(document.getElementById("driver2").value)] : []),
             ...(document.getElementById("driver3").value ? [JSON.parse(document.getElementById("driver3").value)] : [])
-        ]
+        ],
+        supervisorNumbers: supervisorNumbers
     };
 
     const res = await fetch(`${API_BASE}/api/book`, {
