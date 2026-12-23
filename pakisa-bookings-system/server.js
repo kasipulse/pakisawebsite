@@ -52,8 +52,12 @@ const WEB_CONFIGS = {
 };
 if (!WEB_CONFIGS[projectId]) console.error("❌ No sign-in settings for Firebase project:", projectId);
 
-// Who may book: every @pakisalogistics.co.za account, plus anyone listed in
-// ALLOWED_EMAILS (comma separated) in the hosting settings.
+// Who may book:
+// 1. Anyone in the Firestore "staff" collection. The document ID is the person's User UID
+//    (Firebase > Authentication > Users) and it has one field, "name". Delete it to stop them booking.
+//    The UID is used, not the email, because anyone can register a login under an email they don't own.
+// 2. Verified @pakisalogistics.co.za accounts, and verified accounts listed in
+//    ALLOWED_EMAILS (comma separated) in the hosting settings.
 const ALLOWED_DOMAIN = "@pakisalogistics.co.za";
 const ALLOWED_EMAILS = (process.env.ALLOWED_EMAILS || "").toLowerCase().split(",").map(e => e.trim()).filter(Boolean);
 
@@ -66,9 +70,18 @@ async function requireLogin(req, res, next) {
         return res.status(401).json({ success: false, error: "Please sign in." });
     }
     const email = (user.email || "").toLowerCase();
-    const allowed = user.email_verified === true && (email.endsWith(ALLOWED_DOMAIN) || ALLOWED_EMAILS.includes(email));
+    let staff;
+    try {
+        staff = await db.collection("staff").doc(user.uid).get();
+    } catch (err) {
+        console.error("Staff list could not be read:", err);
+        return res.status(503).json({ success: false, error: "Could not check your login. Try again." });
+    }
+    const allowed = staff.exists ||
+        (user.email_verified === true && (email.endsWith(ALLOWED_DOMAIN) || ALLOWED_EMAILS.includes(email)));
     if (!allowed) return res.status(403).json({ success: false, error: "This account is not allowed." });
     req.userEmail = email;
+    req.userName = String((staff.exists && staff.data().name) || user.name || email).replace(/\s+/g, " ").trim();
     next();
 }
 
@@ -124,7 +137,7 @@ app.get("/api/bootstrap", requireLogin, async (req, res) => {
             db.collection("vehicles").limit(100).get()
         ]);
         res.json({
-            currentUser: req.userEmail,
+            currentUser: req.userName,
             drivers: driversSnap.docs.map(d => ({ id: d.id, ...d.data() })),
             vehicles: vehiclesSnap.docs.map(v => ({ id: v.id, ...v.data() }))
         });
@@ -148,7 +161,7 @@ app.post("/api/book", requireLogin, async (req, res) => {
         }
 
         const driverDetails = drivers.map(d => `Name: ${d.name} ${d.surname}\nID: ${d.idNumber}`).join("\n\n");
-        const emailBody = `${driverDetails}\n\nVehicle Reg: ${vehicle}\nShift: ${shift}\n\n---\nSystem Generated Message: This is an automated notification for site access verification.`;
+        const emailBody = `${driverDetails}\n\nVehicle Reg: ${vehicle}\nShift: ${shift}\nBooked by: ${req.userName}\n\n---\nSystem Generated Message: This is an automated notification for site access verification.`;
 
         // Resend reports a refused email in `error`; it does not throw.
         const { error: emailError } = await resend.emails.send({
@@ -165,7 +178,7 @@ app.post("/api/book", requireLogin, async (req, res) => {
 
         // The email has gone, so a failed save must not look like a failed booking (they would send it twice).
         try {
-            await db.collection("bookings").add({ ...req.body, bookedBy: req.userEmail, timestamp: admin.firestore.FieldValue.serverTimestamp() });
+            await db.collection("bookings").add({ ...req.body, bookedBy: req.userEmail, bookedByName: req.userName, timestamp: admin.firestore.FieldValue.serverTimestamp() });
         } catch (e) {
             console.error("Booking emailed but NOT saved:", e);
         }

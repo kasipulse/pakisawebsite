@@ -12,6 +12,7 @@
         .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #e5e7eb; }
         .user-tag { font-size: 12px; color: #2563eb; font-weight: bold; }
         .admin-actions a { margin-left: 10px; text-decoration: none; font-size: 18px; }
+        #signOutBtn { width: auto; margin: 0; padding: 8px 12px; background: #ffffff; color: #374151; border: 1px solid #d1d5db; font-size: 13px; }
         select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #d1d5db; background: #ffffff; color: #1f2937; }
         button { background: #2563eb; color: white; font-weight: bold; cursor: pointer; border: none; }
         label { font-size: 13px; color: #6b7280; }
@@ -64,6 +65,7 @@
     <div class="header-info">
         <div class="user-tag" id="userDisplay">Loading User...</div>
         <div class="admin-actions">
+            <button type="button" id="signOutBtn">Sign out</button>
             <a href="tel:0658177124">📞</a>
             <a href="sms:0658177124">💬</a>
         </div>
@@ -297,11 +299,15 @@ function setupVoice() {
 }
 // ===== End voice booking =====
 
-let authFetch;
+let authFetch, logOut;
 
 async function initUI() {
     try {
-        ({ authFetch } = await import("/auth.js"));
+        ({ authFetch, logOut } = await import("/auth.js"));
+        document.getElementById("signOutBtn").onclick = async () => {
+            await logOut();
+            window.location.replace("/login.html");
+        };
         const res = await authFetch(`${API_BASE}/api/bootstrap`);
         if (!res.ok) throw new Error("Could not load drivers and vehicles");
         const data = await res.json();

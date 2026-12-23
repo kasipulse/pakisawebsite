@@ -1,7 +1,7 @@
 // Shared sign-in helper. The server says which Firebase project it uses,
 // so the page and the server can never be set to different ones.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-import { getAuth, signInWithPopup, signOut, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+import { getAuth, signInWithPopup, signInWithEmailAndPassword, signOut, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
 
 const res = await fetch("/api/auth-config");
 if (!res.ok) throw new Error("Sign-in is not set up on the server.");
@@ -13,6 +13,7 @@ export const currentUser = () => new Promise(resolve => {
 });
 
 export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider());
+export const signInWithPassword = (email, password) => signInWithEmailAndPassword(auth, email, password);
 export const logOut = () => signOut(auth);
 
 // fetch() with proof of who is signed in. Goes to the login page if refused.

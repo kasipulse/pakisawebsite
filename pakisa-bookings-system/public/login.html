@@ -5,40 +5,82 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pakisa Login</title>
     <style>
-        body { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; font-family: sans-serif; background: #f3f4f6; }
-        button { padding: 15px 30px; font-size: 16px; cursor: pointer; background: #2563eb; color: white; border: none; border-radius: 8px; }
-        #message { margin-top: 16px; color: #b45309; text-align: center; max-width: 340px; line-height: 1.5; }
+        * { box-sizing: border-box; }
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; font-family: sans-serif; background: #f3f4f6; color: #1f2937; }
+        main { width: 100%; max-width: 360px; }
+        h1 { font-size: 22px; margin: 0 0 20px; }
+        label { display: block; font-size: 14px; margin-bottom: 14px; }
+        input { display: block; width: 100%; margin-top: 6px; padding: 14px; font-size: 16px; border: 1px solid #9ca3af; border-radius: 8px; }
+        button { width: 100%; padding: 15px; font-size: 16px; cursor: pointer; background: #2563eb; color: white; border: 1px solid #2563eb; border-radius: 8px; }
+        button:disabled { opacity: 0.6; }
+        #googleBtn { background: white; color: #1f2937; border-color: #9ca3af; }
+        .or { text-align: center; margin: 16px 0; color: #4b5563; font-size: 14px; }
+        #message { margin-top: 16px; color: #b45309; line-height: 1.5; }
     </style>
 </head>
 <body>
-    <button id="loginBtn">Sign in with Pakisa Google Account</button>
+<main>
+    <h1>Pakisa Booking</h1>
+    <form id="loginForm">
+        <label>Email <input id="email" type="email" autocomplete="username" autocapitalize="none" required></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <button id="loginBtn">Sign in</button>
+    </form>
+    <div class="or">or</div>
+    <button type="button" id="googleBtn">Sign in with Google</button>
     <div id="message" role="alert"></div>
-    <script type="module">
-        const message = document.getElementById("message");
-        const button = document.getElementById("loginBtn");
-        if (new URLSearchParams(location.search).has("denied")) {
-            message.textContent = "That account is not allowed to make bookings. Use your Pakisa account, or ask the office to add you.";
-        }
+</main>
+<script type="module">
+    const byId = id => document.getElementById(id);
+    const message = byId("message");
+    const buttons = [byId("loginBtn"), byId("googleBtn")];
+    buttons.forEach(b => { b.disabled = true; }); // until sign-in has loaded
+
+    if (new URLSearchParams(location.search).has("denied")) {
+        message.textContent = "That account is not allowed to make bookings. Use another account, or ask the office to add you.";
+    }
+
+    const PROBLEMS = {
+        "auth/popup-closed-by-user": "Sign-in was closed before it finished. Try again.",
+        "auth/cancelled-popup-request": "Sign-in was closed before it finished. Try again.",
+        "auth/user-disabled": "This login has been switched off. Ask the office.",
+        "auth/too-many-requests": "Too many wrong tries. Wait a few minutes, then try again.",
+        "auth/network-request-failed": "No connection. Check your internet and try again."
+    };
+    const WRONG = ["auth/wrong-password", "auth/user-not-found", "auth/invalid-credential", "auth/invalid-login-credentials", "auth/invalid-email"];
+
+    async function attempt(signInStep) {
+        message.textContent = "";
+        buttons.forEach(b => { b.disabled = true; });
         try {
-            const { currentUser, signIn } = await import("/auth.js");
-            // If already logged in, send to dashboard
-            if (await currentUser()) window.location.replace("/dashboard.html");
-            button.onclick = async () => {
-                message.textContent = "";
-                try {
-                    await signIn();
-                    window.location.replace("/dashboard.html");
-                } catch (err) {
-                    console.error(err);
-                    message.textContent = err.code === "auth/popup-closed-by-user" || err.code === "auth/cancelled-popup-request"
-                        ? "Sign-in was closed before it finished. Try again."
-                        : `Sign-in failed (${err.code || err.message}).`;
-                }
-            };
+            await signInStep();
+            window.location.replace("/dashboard.html");
         } catch (err) {
             console.error(err);
-            message.textContent = "Sign-in could not load. Check your connection and refresh.";
+            message.textContent = WRONG.includes(err.code) ? "Wrong email or password. Try again."
+                : PROBLEMS[err.code] || `Sign-in failed (${err.code || err.message}).`;
+            buttons.forEach(b => { b.disabled = false; });
         }
-    </script>
+    }
+
+    // Stops the browser putting the password in the address if the form is sent early.
+    let auth = null;
+    byId("loginForm").addEventListener("submit", e => {
+        e.preventDefault();
+        if (auth) attempt(() => auth.signInWithPassword(byId("email").value.trim(), byId("password").value));
+    });
+    byId("googleBtn").onclick = () => attempt(() => auth.signIn());
+
+    try {
+        const loaded = await import("/auth.js");
+        // If already logged in, send to dashboard
+        if (await loaded.currentUser()) window.location.replace("/dashboard.html");
+        auth = loaded;
+        buttons.forEach(b => { b.disabled = false; });
+    } catch (err) {
+        console.error(err);
+        message.textContent = "Sign-in could not load. Check your connection and refresh.";
+    }
+</script>
 </body>
 </html>
