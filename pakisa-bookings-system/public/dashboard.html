@@ -38,6 +38,18 @@
             font-size: 13px;
         }
         .sup-row:last-child { border-bottom: none; }
+
+        /* Voice booking */
+        .voice-box { margin: 0 0 15px; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; }
+        .voice-row { display: flex; gap: 8px; margin-top: 6px; }
+        .voice-row input { flex: 1; min-width: 0; padding: 12px; border-radius: 6px; border: 1px solid #d1d5db; font-size: 16px; }
+        .voice-row button { width: auto; margin: 0; }
+        #micBtn.listening { background: #dc2626; }
+        #voiceResult { font-size: 14px; line-height: 1.5; margin-top: 8px; }
+        #voiceResult:empty { display: none; }
+        .voice-warn { color: #b45309; font-weight: 600; margin-top: 6px; }
+        #voiceResult .pick { width: auto; margin: 6px 6px 0 0; background: #ffffff; color: #1d4ed8; border: 1px solid #2563eb; }
+
         .sup-phone { color: #2563eb; text-decoration: none; font-weight: 500; }
     </style>
 </head>
@@ -58,6 +70,15 @@
     </div>
 
     <h3>Pakisa Booking</h3>
+
+    <div class="voice-box">
+        <button type="button" id="micBtn">🎤 Speak booking</button>
+        <div class="voice-row">
+            <input id="voiceText" aria-label="Type a booking" placeholder="or type: Msiza and Happy with LR" autocomplete="off">
+            <button type="button" id="voiceFill">Fill</button>
+        </div>
+        <div id="voiceResult" aria-live="polite"></div>
+    </div>
     
     <label>Depot</label>
     <select id="depot" onchange="toggleShift()">
@@ -80,10 +101,10 @@
     </div>
 
     <label>Vehicle</label>
-    <select id="vehicle"></select>
+    <select id="vehicle"><option value="">Choose vehicle</option></select>
 
     <label>Primary Driver</label>
-    <select id="driver1"></select>
+    <select id="driver1"><option value="">Choose driver</option></select>
 
     <label>Assistant 1 (Optional)</label>
     <select id="driver2"><option value="">None</option></select>
@@ -91,9 +112,10 @@
     <label>Assistant 2 (Optional)</label>
     <select id="driver3"><option value="">None</option></select>
 
-    <button onclick="submitBooking()">Submit Booking</button>
+    <button id="submitBtn" onclick="submitBooking()">Submit Booking</button>
 </div>
 
+<script src="/voice.js"></script>
 <script>
 const API_BASE = ""; 
 
@@ -135,13 +157,151 @@ function updateSupervisorPanel() {
     }
 }
 
+// ===== Voice booking =====
+let bookingData = { drivers: [], vehicles: [] };
+let voicePending = {}; // field id -> what we heard but could not settle
+
+const driverValue = d => JSON.stringify({name: d.name, surname: d.surname, idNumber: d.idNumber});
+
+function setField(id, value) {
+    const el = document.getElementById(id);
+    el.value = value;
+    delete voicePending[id];
+}
+
+function applyVoice(texts) {
+    const r = PakisaVoice.parseBest(texts, bookingData);
+    const warnings = [], questions = [];
+    voicePending = {};
+    document.getElementById("voiceText").value = r.text;
+
+    if (r.depot) { setField("depot", r.depot); toggleShift(); }
+    if (r.bothDepots) warnings.push("I heard both FedEx and Brima. Check the depot.");
+    if (r.shift && !document.getElementById("shift").disabled) setField("shift", r.shift);
+    if (r.bothShifts) warnings.push("I heard both shifts. Check the shift.");
+    updateSupervisorPanel();
+
+    if (r.vehicle) {
+        if (r.vehicle.sure) setField("vehicle", r.vehicle.options[0].registration);
+        else {
+            setField("vehicle", "");
+            questions.push({ id: "vehicle", said: r.vehicle.said, options: r.vehicle.options.map(v => [v.registration, v.registration]) });
+        }
+    }
+
+    if (r.people.length) {
+        ["driver1", "driver2", "driver3"].forEach((id, i) => {
+            setField(id, "");
+            const p = r.people[i];
+            if (!p) return;
+            if (p.sure) setField(id, driverValue(p.options[0]));
+            else questions.push({ id, said: p.said, options: p.options.map(d => [`${d.name} ${d.surname}`, driverValue(d)]) });
+        });
+        if (r.people.length > 3) warnings.push("I heard more than 3 people. Only the first 3 are filled in.");
+    }
+    if (r.unknown.length) warnings.push(`Not recognised: ${r.unknown.join(", ")}. Check that nobody is missing.`);
+    if (!r.people.length && !r.vehicle && !r.depot && !r.shift) warnings.push("Nothing was filled in. Try again, or use the lists below.");
+
+    questions.forEach(q => { voicePending[q.id] = q.said; });
+    showVoiceResult(warnings, questions);
+}
+
+function showVoiceResult(warnings, questions) {
+    const box = document.getElementById("voiceResult");
+    const add = (parent, tag, text, cls) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        if (cls) el.className = cls;
+        parent.appendChild(el);
+        return el;
+    };
+    const picked = id => {
+        const el = document.getElementById(id);
+        return el.value ? el.options[el.selectedIndex].text : "";
+    };
+    box.textContent = "";
+    const team = ["driver1", "driver2", "driver3"].map(picked).filter(Boolean).join(", ");
+    add(box, "div", `${picked("depot")}, ${picked("shift")} shift`);
+    add(box, "div", `Vehicle: ${picked("vehicle") || "not chosen"}`);
+    add(box, "div", `Team: ${team || "not chosen"}`);
+    questions.filter(q => q.id in voicePending).forEach(q => {
+        const row = add(box, "div", `Which one is "${q.said}"?`, "voice-warn");
+        row.appendChild(document.createElement("br"));
+        q.options.forEach(([label, value]) => {
+            const b = add(row, "button", label, "pick");
+            b.type = "button";
+            b.onclick = () => { setField(q.id, value); showVoiceResult(warnings, questions); };
+        });
+    });
+    warnings.forEach(w => add(box, "div", w, "voice-warn"));
+    add(box, "div", "Check the details, then tap Submit Booking.");
+}
+
+function setupVoice() {
+    const btn = document.getElementById("micBtn");
+    const input = document.getElementById("voiceText");
+    const note = text => { document.getElementById("voiceResult").textContent = text; };
+    const fill = () => { if (input.value.trim()) applyVoice([input.value]); };
+    document.getElementById("voiceFill").onclick = fill;
+    input.addEventListener("keydown", e => { if (e.key === "Enter") fill(); });
+    // Choosing from a list by hand settles that question, and clears the old summary.
+    ["depot", "shift", "vehicle", "driver1", "driver2", "driver3"].forEach(id =>
+        document.getElementById(id).addEventListener("change", () => {
+            delete voicePending[id];
+            const open = Object.values(voicePending);
+            note(open.length ? `Still to choose: ${open.join(", ")}` : "");
+        }));
+
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+        btn.style.display = "none"; // the text box still works, with the keyboard's own mic
+        return;
+    }
+    let rec = null;
+    btn.onclick = () => {
+        if (rec) { rec.stop(); return; }
+        rec = new Recognition();
+        rec.lang = "en-ZA";
+        rec.maxAlternatives = 5;
+        rec.interimResults = false;
+        let answered = false;
+        rec.onresult = e => {
+            answered = true;
+            applyVoice(Array.from(e.results[0], a => a.transcript));
+        };
+        rec.onerror = e => {
+            answered = true;
+            note(e.error === "not-allowed" || e.error === "service-not-allowed"
+                ? "The microphone is blocked. Allow it in your browser settings, or type the booking."
+                : e.error === "no-speech" ? "I did not hear anything. Tap and try again."
+                : "Voice did not work this time. Try again, or type the booking.");
+        };
+        rec.onend = () => {
+            rec = null;
+            btn.classList.remove("listening");
+            btn.textContent = "🎤 Speak booking";
+            if (!answered) note("I did not catch that. Tap and try again.");
+        };
+        btn.classList.add("listening");
+        btn.textContent = "Listening… tap to stop";
+        note("");
+        rec.start();
+    };
+}
+// ===== End voice booking =====
+
+let authFetch;
+
 async function initUI() {
     try {
-        const res = await fetch(`${API_BASE}/api/bootstrap`);
+        ({ authFetch } = await import("/auth.js"));
+        const res = await authFetch(`${API_BASE}/api/bootstrap`);
+        if (!res.ok) throw new Error("Could not load drivers and vehicles");
         const data = await res.json();
         
         document.getElementById("userDisplay").innerText = "User: " + (data.currentUser || "Driver");
         
+        bookingData = data;
         const vSelect = document.getElementById("vehicle");
         data.vehicles.forEach(v => vSelect.innerHTML += `<option value="${v.registration}">${v.registration}</option>`);
 
@@ -156,6 +316,7 @@ async function initUI() {
         document.getElementById("loader").style.display = "none";
     } catch (e) {
         console.error("Initialization failed:", e);
+        document.querySelector(".loader-bar").outerHTML = "<p>Could not load. Check your connection and refresh.</p>";
     }
 }
 
@@ -169,6 +330,11 @@ function toggleShift() {
 }
 
 async function submitBooking() {
+    const open = Object.values(voicePending);
+    if (open.length) return alert(`Please choose first: ${open.join(", ")}`);
+    if (!document.getElementById("vehicle").value) return alert("Please choose a vehicle.");
+    if (!document.getElementById("driver1").value) return alert("Please choose the primary driver.");
+
     const depot = document.getElementById("depot").value;
     const shift = document.getElementById("shift").value;
     
@@ -186,16 +352,30 @@ async function submitBooking() {
         supervisorNumbers: supervisorNumbers
     };
 
-    const res = await fetch(`${API_BASE}/api/book`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-    });
+    const button = document.getElementById("submitBtn");
+    button.disabled = true;
+    try {
+        const res = await authFetch(`${API_BASE}/api/book`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
 
-    if (res.ok) alert("Booking submitted and email sent!");
-    else alert("Failed to submit.");
+        if (res.ok) alert("Booking submitted and email sent!");
+        else {
+            const reply = await res.json().catch(() => ({}));
+            alert("Booking failed. " + (reply.error || "Please try again."));
+        }
+    } catch (e) {
+        console.error(e);
+        if (e.signIn) return; // refused before anything was sent; the login page is opening
+        alert("Could not confirm the booking. Check your connection and check with the office before sending it again.");
+    } finally {
+        button.disabled = false;
+    }
 }
 
+setupVoice();
 initUI();
 </script>
 </body>

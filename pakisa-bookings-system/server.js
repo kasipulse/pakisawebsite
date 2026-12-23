@@ -22,15 +22,62 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Initialize Firebase safely
 let db;
+let projectId;
 try {
     const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
     admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
     db = admin.firestore();
+    projectId = serviceAccount.project_id;
     console.log("✅ Firebase initialized");
 } catch (err) {
     console.error("❌ FIREBASE INIT FAILED:", err);
     process.exit(1);
 }
+
+// ===== SIGN-IN =====
+// Public web settings (not secrets). The one matching the server's own Firebase project is used.
+const WEB_CONFIGS = {
+    "tripsheet-9ea74": {
+        apiKey: "AIzaSyBc9Hs-Oef3hSuuRY1KWiP51E8oVy4yKik",
+        authDomain: "tripsheet-9ea74.firebaseapp.com",
+        projectId: "tripsheet-9ea74",
+        appId: "1:610091199059:web:99bc24ed74e78d899834a6"
+    },
+    "pakisa-bookings": {
+        apiKey: "AIzaSyDlRegs0tOy3YENNf7A12Gnxb_Plvyvi7E",
+        authDomain: "pakisa-bookings.firebaseapp.com",
+        projectId: "pakisa-bookings",
+        appId: "1:65720853256:web:1f3497edd91a38eb1ac2bd"
+    }
+};
+if (!WEB_CONFIGS[projectId]) console.error("❌ No sign-in settings for Firebase project:", projectId);
+
+// Who may book: every @pakisalogistics.co.za account, plus anyone listed in
+// ALLOWED_EMAILS (comma separated) in the hosting settings.
+const ALLOWED_DOMAIN = "@pakisalogistics.co.za";
+const ALLOWED_EMAILS = (process.env.ALLOWED_EMAILS || "").toLowerCase().split(",").map(e => e.trim()).filter(Boolean);
+
+async function requireLogin(req, res, next) {
+    const token = (req.headers.authorization || "").replace(/^Bearer /, "");
+    let user;
+    try {
+        user = await admin.auth().verifyIdToken(token);
+    } catch (err) {
+        return res.status(401).json({ success: false, error: "Please sign in." });
+    }
+    const email = (user.email || "").toLowerCase();
+    const allowed = user.email_verified === true && (email.endsWith(ALLOWED_DOMAIN) || ALLOWED_EMAILS.includes(email));
+    if (!allowed) return res.status(403).json({ success: false, error: "This account is not allowed." });
+    req.userEmail = email;
+    next();
+}
+
+app.get("/api/auth-config", (req, res) => {
+    const config = WEB_CONFIGS[projectId];
+    if (!config) return res.status(500).json({ error: "Sign-in is not set up." });
+    res.json(config);
+});
+// ===== END SIGN-IN =====
 
 // ===== NEW: Meta WhatsApp Cloud API helper =====
 async function sendWhatsApp(toNumber, bodyText) {
@@ -70,13 +117,14 @@ async function sendWhatsApp(toNumber, bodyText) {
 // ===== END NEW =====
 
 // 1. BOOTSTRAP ROUTE
-app.get("/api/bootstrap", async (req, res) => {
+app.get("/api/bootstrap", requireLogin, async (req, res) => {
     try {
         const [driversSnap, vehiclesSnap] = await Promise.all([
             db.collection("drivers").limit(100).get(),
             db.collection("vehicles").limit(100).get()
         ]);
         res.json({
+            currentUser: req.userEmail,
             drivers: driversSnap.docs.map(d => ({ id: d.id, ...d.data() })),
             vehicles: vehiclesSnap.docs.map(v => ({ id: v.id, ...v.data() }))
         });
@@ -86,7 +134,7 @@ app.get("/api/bootstrap", async (req, res) => {
 });
 
 // 2. BOOKING ROUTE
-app.post("/api/book", async (req, res) => {
+app.post("/api/book", requireLogin, async (req, res) => {
     try {
         const { depot, shift, vehicle, drivers } = req.body;
 
@@ -102,15 +150,25 @@ app.post("/api/book", async (req, res) => {
         const driverDetails = drivers.map(d => `Name: ${d.name} ${d.surname}\nID: ${d.idNumber}`).join("\n\n");
         const emailBody = `${driverDetails}\n\nVehicle Reg: ${vehicle}\nShift: ${shift}\n\n---\nSystem Generated Message: This is an automated notification for site access verification.`;
 
-        await resend.emails.send({
+        // Resend reports a refused email in `error`; it does not throw.
+        const { error: emailError } = await resend.emails.send({
             from: 'Pakisa Logistics <bookings@pakisalogistics.co.za>',
             to: toRecipients,
             cc: ['tebogo@pakisalogistics.co.za', 'ops1@pakisalogistics.co.za'],
             subject: 'Pakisa Access',
             text: emailBody
         });
+        if (emailError) {
+            console.error("Email refused:", emailError);
+            return res.status(502).json({ success: false, error: "The email was NOT sent. Try again, or phone the depot." });
+        }
 
-        await db.collection("bookings").add({ ...req.body, timestamp: admin.firestore.FieldValue.serverTimestamp() });
+        // The email has gone, so a failed save must not look like a failed booking (they would send it twice).
+        try {
+            await db.collection("bookings").add({ ...req.body, bookedBy: req.userEmail, timestamp: admin.firestore.FieldValue.serverTimestamp() });
+        } catch (e) {
+            console.error("Booking emailed but NOT saved:", e);
+        }
 
         // ===== NEW: WhatsApp supervisors (non-fatal) =====
         try {
