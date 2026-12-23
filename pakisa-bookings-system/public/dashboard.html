@@ -3,122 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pakisa Booking</title>
+    <title>Book site access - Pakisa</title>
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#ffffff">
-    <style>
-        body { font-family: -apple-system, sans-serif; background: #ffffff; color: #1f2937; padding: 20px; }
-        .card { background: #ffffff; border: 1px solid #e5e7eb; padding: 20px; border-radius: 12px; max-width: 500px; margin: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #e5e7eb; }
-        .user-tag { font-size: 12px; color: #2563eb; font-weight: bold; }
-        .admin-actions a { margin-left: 10px; text-decoration: none; font-size: 18px; }
-        select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #d1d5db; background: #ffffff; color: #1f2937; }
-        button { background: #2563eb; color: white; font-weight: bold; cursor: pointer; border: none; }
-        label { font-size: 13px; color: #6b7280; }
-        
-        /* Loading Overlay */
-        #loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #ffffff; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; }
-        .loader-logo { width: 150px; height: auto; margin-bottom: 20px; }
-        .loader-bar { width: 200px; height: 4px; background: #e5e7eb; border-radius: 2px; overflow: hidden; }
-        .loader-progress { width: 40%; height: 100%; background: #2563eb; animation: load 1.5s infinite; }
-        @keyframes load { 0% { margin-left: -50%; } 100% { margin-left: 100%; } }
-
-        /* Supervisor Panel Styles */
-        .supervisor-panel {
-            margin-top: 15px;
-            padding: 12px;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #f9fafb;
-            display: none; 
-        }
-        .sup-row {
-            display: flex; justify-content: space-between;
-            padding: 4px 0; border-bottom: 1px dashed #e5e7eb;
-            font-size: 13px;
-        }
-        .sup-row:last-child { border-bottom: none; }
-
-        /* Voice booking */
-        .voice-box { margin: 0 0 15px; padding: 12px; border: 1px solid #bfdbfe; border-radius: 8px; background: #eff6ff; }
-        .voice-row { display: flex; gap: 8px; margin-top: 6px; }
-        .voice-row input { flex: 1; min-width: 0; padding: 12px; border-radius: 6px; border: 1px solid #d1d5db; font-size: 16px; }
-        .voice-row button { width: auto; margin: 0; }
-        #micBtn.listening { background: #dc2626; }
-        #voiceResult { font-size: 14px; line-height: 1.5; margin-top: 8px; }
-        #voiceResult:empty { display: none; }
-        .voice-warn { color: #b45309; font-weight: 600; margin-top: 6px; }
-        #voiceResult .pick { width: auto; margin: 6px 6px 0 0; background: #ffffff; color: #1d4ed8; border: 1px solid #2563eb; }
-
-        .sup-phone { color: #2563eb; text-decoration: none; font-weight: 500; }
-    </style>
+    <link rel="icon" href="/icon.png">
+    <meta name="theme-color" content="#0b2a5b">
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
 <div id="loader">
-    <img src="https://res.cloudinary.com/dwxgkbuln/image/upload/v1771237505/pakisa_logistics_express_pty_ltd_logo-removebg-preview_gr7h0r.png" alt="Pakisa Logo" class="loader-logo">
+    <img src="/logo.png" width="332" height="144" alt="Pakisa Express Logistics">
     <div class="loader-bar"><div class="loader-progress"></div></div>
 </div>
 
-<div class="card">
-    <div class="header-info">
-        <div class="user-tag" id="userDisplay">Loading User...</div>
-        <div class="admin-actions">
-            <a href="tel:0658177124">📞</a>
-            <a href="sms:0658177124">💬</a>
+<header class="topbar">
+    <div class="topbar-row">
+        <img class="logo" src="/logo.png" width="332" height="144" alt="Pakisa Express Logistics">
+        <div class="account">
+            <div class="account-name" id="userDisplay"></div>
+            <div class="account-links">
+                <a href="/team.html" id="teamLink" hidden>Team</a>
+                <button type="button" class="link" id="signOutBtn">Sign out</button>
+            </div>
         </div>
     </div>
+    <svg class="sweep" viewBox="0 0 1000 18" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16 Q620 15 1000 0 V7 Q640 17 0 16Z" fill="#c6a75e"/><path d="M0 16 Q640 17 1000 5 V18 H0Z" fill="#0b2a5b"/></svg>
+</header>
 
-    <h3>Pakisa Booking</h3>
+<main class="wrap">
+    <h1>Book site access</h1>
+    <p class="intro">The depot gets an email with the crew and vehicle.</p>
 
-    <div class="voice-box">
-        <button type="button" id="micBtn">🎤 Speak booking</button>
-        <div class="voice-row">
-            <input id="voiceText" aria-label="Type a booking" placeholder="or type: Msiza and Happy with LR" autocomplete="off">
-            <button type="button" id="voiceFill">Fill</button>
+    <form id="bookingForm" novalidate>
+        <div class="booking">
+            <section class="panel">
+                <h2>Depot and shift</h2>
+                <fieldset class="choice">
+                    <legend>Depot</legend>
+                    <div class="choice-row">
+                        <label><input type="radio" name="depot" value="FedEx" checked><span>FedEx</span></label>
+                        <label><input type="radio" name="depot" value="Brima"><span>Brima</span></label>
+                    </div>
+                </fieldset>
+                <fieldset class="choice">
+                    <legend>Shift</legend>
+                    <div class="choice-row">
+                        <label><input type="radio" name="shift" value="Morning" checked><span>Morning</span></label>
+                        <label><input type="radio" name="shift" value="Night"><span>Night</span></label>
+                    </div>
+                    <p class="note" id="shiftNote" hidden>Brima bookings are always night shift.</p>
+                </fieldset>
+                <div class="supervisors" id="supervisorPanel">
+                    <h3>Shift supervisors</h3>
+                    <p class="note">Tap a number to open WhatsApp.</p>
+                    <div id="supervisorList"></div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>Vehicle and crew</h2>
+                <label class="field">Vehicle <select id="vehicle"><option value="">Choose vehicle</option></select></label>
+                <label class="field">Primary driver <select id="driver1"><option value="">Choose driver</option></select></label>
+                <label class="field">Assistant 1 <small>(optional)</small> <select id="driver2"><option value="">None</option></select></label>
+                <label class="field">Assistant 2 <small>(optional)</small> <select id="driver3"><option value="">None</option></select></label>
+            </section>
         </div>
-        <div id="voiceResult" aria-live="polite"></div>
-    </div>
-    
-    <label>Depot</label>
-    <select id="depot" onchange="toggleShift()">
-        <option value="FedEx">FedEx</option>
-        <option value="Brima">Brima</option>
-    </select>
 
-    <label>Shift</label>
-    <select id="shift" onchange="updateSupervisorPanel()">
-        <option value="Morning">Morning</option>
-        <option value="Night">Night</option>
-    </select>
-
-    <!-- Supervisor Panel -->
-    <div id="supervisorPanel" class="supervisor-panel">
-        <div style="font-size: 12px; font-weight: bold; color: #374151; margin-bottom: 6px;">
-            Supervisors to be notified (WhatsApp):
+        <div class="send">
+            <button class="button" id="submitBtn">Send booking</button>
+            <div class="message" id="message" role="status"></div>
         </div>
-        <div id="supervisorList"></div>
-    </div>
+    </form>
 
-    <label>Vehicle</label>
-    <select id="vehicle"><option value="">Choose vehicle</option></select>
+    <p class="help">Need help? <a href="tel:0658177124">Call 065 817 7124</a> or <a href="sms:0658177124">send an SMS</a>.</p>
+</main>
 
-    <label>Primary Driver</label>
-    <select id="driver1"><option value="">Choose driver</option></select>
-
-    <label>Assistant 1 (Optional)</label>
-    <select id="driver2"><option value="">None</option></select>
-
-    <label>Assistant 2 (Optional)</label>
-    <select id="driver3"><option value="">None</option></select>
-
-    <button id="submitBtn" onclick="submitBooking()">Submit Booking</button>
-</div>
-
-<script src="/voice.js"></script>
 <script>
-const API_BASE = ""; 
-
 const SUPERVISOR_NUMBERS = {
   FedEx: {
     Morning: [
@@ -136,253 +96,130 @@ const SUPERVISOR_NUMBERS = {
   }
 };
 
-function updateSupervisorPanel() {
-    const depot = document.getElementById("depot").value;
-    const shift = document.getElementById("shift").value;
-    const panel = document.getElementById("supervisorPanel");
-    const listEl = document.getElementById("supervisorList");
+const byId = id => document.getElementById(id);
+const chosen = name => document.querySelector(`input[name="${name}"]:checked`).value;
+const PEOPLE = ["driver1", "driver2", "driver3"];
+let authFetch, logOut;
 
-    const sups = SUPERVISOR_NUMBERS?.[depot]?.[shift] ?? [];
-    
-    if (sups.length > 0) {
-        panel.style.display = "block";
-        listEl.innerHTML = sups.map(s => `
-            <div class="sup-row">
-                <span>${s.name}</span>
-                <a class="sup-phone" href="https://wa.me/27${s.phone.replace(/^0/, "")}" target="_blank">${s.phone}</a>
-            </div>
-        `).join("");
-    } else {
-        panel.style.display = "none";
-    }
+function say(text, ok) {
+    byId("message").textContent = text;
+    byId("message").classList.toggle("ok", !!ok);
 }
 
-// ===== Voice booking =====
-let bookingData = { drivers: [], vehicles: [] };
-let voicePending = {}; // field id -> what we heard but could not settle
-
-const driverValue = d => JSON.stringify({name: d.name, surname: d.surname, idNumber: d.idNumber});
-
-function setField(id, value) {
-    const el = document.getElementById(id);
-    el.value = value;
-    delete voicePending[id];
+function showSupervisors() {
+    const supervisors = SUPERVISOR_NUMBERS[chosen("depot")]?.[chosen("shift")] ?? [];
+    byId("supervisorPanel").hidden = !supervisors.length;
+    byId("supervisorList").replaceChildren(...supervisors.map(s => {
+        const row = document.createElement("div"), name = document.createElement("span"), link = document.createElement("a");
+        row.className = "row";
+        name.textContent = s.name;
+        link.textContent = s.phone.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1 $2 $3");
+        link.href = `https://wa.me/27${s.phone.replace(/^0/, "")}`;
+        link.target = "_blank";
+        link.rel = "noopener";
+        row.append(name, link);
+        return row;
+    }));
 }
 
-// Two people with the same name are told apart by the end of their ID number.
-function driverLabel(d, options) {
-    const name = `${d.name} ${d.surname}`;
-    const same = options.filter(o => `${o.name} ${o.surname}`.toLowerCase() === name.toLowerCase());
-    return same.length > 1 ? `${name} (ID ends ${String(d.idNumber ?? "").slice(-4) || "missing"})` : name;
+function depotChanged() {
+    const brima = chosen("depot") === "Brima";
+    if (brima) document.querySelector('input[name="shift"][value="Night"]').checked = true;
+    document.querySelectorAll('input[name="shift"]').forEach(el => { el.disabled = brima; });
+    byId("shiftNote").hidden = !brima;
+    showSupervisors();
 }
 
-function applyVoice(texts) {
-    const r = PakisaVoice.parseBest(texts, bookingData);
-    const warnings = [], questions = [];
-    voicePending = {};
-    document.getElementById("voiceText").value = r.text;
-
-    if (r.depot) { setField("depot", r.depot); toggleShift(); }
-    if (r.bothDepots) warnings.push("I heard both FedEx and Brima. Check the depot.");
-    if (r.shift && !document.getElementById("shift").disabled) setField("shift", r.shift);
-    if (r.bothShifts) warnings.push("I heard both shifts. Check the shift.");
-    updateSupervisorPanel();
-
-    if (r.vehicle) {
-        if (r.vehicle.sure) setField("vehicle", r.vehicle.options[0].registration);
-        else {
-            setField("vehicle", "");
-            questions.push({ id: "vehicle", said: r.vehicle.said, options: r.vehicle.options.map(v => [v.registration, v.registration]) });
-        }
-    }
-
-    if (r.people.length) {
-        ["driver1", "driver2", "driver3"].forEach((id, i) => {
-            setField(id, "");
-            const p = r.people[i];
-            if (!p) return;
-            if (p.sure) setField(id, driverValue(p.options[0]));
-            else questions.push({ id, said: p.said, options: p.options.map(d => [driverLabel(d, p.options), driverValue(d)]) });
-        });
-        if (r.people.length > 3) warnings.push("I heard more than 3 people. Only the first 3 are filled in.");
-    }
-    if (r.unknown.length) warnings.push(`Not recognised: ${r.unknown.join(", ")}. Check that nobody is missing.`);
-    if (!r.people.length && !r.vehicle && !r.depot && !r.shift) warnings.push("Nothing was filled in. Try again, or use the lists below.");
-
-    questions.forEach(q => { voicePending[q.id] = q.said; });
-    showVoiceResult(warnings, questions);
+function addOption(select, value, text) {
+    select.add(new Option(text, value));
 }
 
-function showVoiceResult(warnings, questions) {
-    const box = document.getElementById("voiceResult");
-    const add = (parent, tag, text, cls) => {
-        const el = document.createElement(tag);
-        el.textContent = text;
-        if (cls) el.className = cls;
-        parent.appendChild(el);
-        return el;
-    };
-    const picked = id => {
-        const el = document.getElementById(id);
-        return el.value ? el.options[el.selectedIndex].text : "";
-    };
-    box.textContent = "";
-    const team = ["driver1", "driver2", "driver3"].map(picked).filter(Boolean).join(", ");
-    add(box, "div", `${picked("depot")}, ${picked("shift")} shift`);
-    add(box, "div", `Vehicle: ${picked("vehicle") || "not chosen"}`);
-    add(box, "div", `Team: ${team || "not chosen"}`);
-    questions.filter(q => q.id in voicePending).forEach(q => {
-        const row = add(box, "div", `Which one is "${q.said}"?`, "voice-warn");
-        row.appendChild(document.createElement("br"));
-        q.options.forEach(([label, value]) => {
-            const b = add(row, "button", label, "pick");
-            b.type = "button";
-            b.onclick = () => { setField(q.id, value); showVoiceResult(warnings, questions); };
-        });
+function fillLists(data) {
+    // A vehicle or person saved twice is listed once.
+    const vehicles = new Set(data.vehicles.map(v => v.registration).filter(Boolean));
+    vehicles.forEach(reg => addOption(byId("vehicle"), reg, reg));
+
+    const people = new Map();
+    data.drivers.forEach(d => {
+        const value = JSON.stringify({ name: d.name, surname: d.surname, idNumber: d.idNumber });
+        people.set(value, { name: `${d.name} ${d.surname}`, id: String(d.idNumber ?? "") });
     });
-    warnings.forEach(w => add(box, "div", w, "voice-warn"));
-    add(box, "div", "Check the details, then tap Submit Booking.");
+    const count = {};
+    people.forEach(p => { count[p.name] = (count[p.name] || 0) + 1; });
+    people.forEach((p, value) => {
+        // Two people with the same name are told apart by the end of their ID number.
+        const label = count[p.name] > 1 ? `${p.name} (ID ends ${p.id.slice(-4) || "missing"})` : p.name;
+        PEOPLE.forEach(id => addOption(byId(id), value, label));
+    });
 }
-
-function setupVoice() {
-    const btn = document.getElementById("micBtn");
-    const input = document.getElementById("voiceText");
-    const note = text => { document.getElementById("voiceResult").textContent = text; };
-    const fill = () => { if (input.value.trim()) applyVoice([input.value]); };
-    document.getElementById("voiceFill").onclick = fill;
-    input.addEventListener("keydown", e => { if (e.key === "Enter") fill(); });
-    // Choosing from a list by hand settles that question, and clears the old summary.
-    ["depot", "shift", "vehicle", "driver1", "driver2", "driver3"].forEach(id =>
-        document.getElementById(id).addEventListener("change", () => {
-            delete voicePending[id];
-            const open = Object.values(voicePending);
-            note(open.length ? `Still to choose: ${open.join(", ")}` : "");
-        }));
-
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) {
-        btn.style.display = "none"; // the text box still works, with the keyboard's own mic
-        return;
-    }
-    let rec = null;
-    btn.onclick = () => {
-        if (rec) { rec.stop(); return; }
-        rec = new Recognition();
-        rec.lang = "en-ZA";
-        rec.maxAlternatives = 5;
-        rec.interimResults = false;
-        let answered = false;
-        rec.onresult = e => {
-            answered = true;
-            applyVoice(Array.from(e.results[0], a => a.transcript));
-        };
-        rec.onerror = e => {
-            answered = true;
-            note(e.error === "not-allowed" || e.error === "service-not-allowed"
-                ? "The microphone is blocked. Allow it in your browser settings, or type the booking."
-                : e.error === "no-speech" ? "I did not hear anything. Tap and try again."
-                : "Voice did not work this time. Try again, or type the booking.");
-        };
-        rec.onend = () => {
-            rec = null;
-            btn.classList.remove("listening");
-            btn.textContent = "🎤 Speak booking";
-            if (!answered) note("I did not catch that. Tap and try again.");
-        };
-        btn.classList.add("listening");
-        btn.textContent = "Listening… tap to stop";
-        note("");
-        rec.start();
-    };
-}
-// ===== End voice booking =====
-
-let authFetch;
 
 async function initUI() {
     try {
-        ({ authFetch } = await import("/auth.js"));
-        const res = await authFetch(`${API_BASE}/api/bootstrap`);
+        ({ authFetch, logOut } = await import("/auth.js"));
+        const res = await authFetch("/api/bootstrap");
         if (!res.ok) throw new Error("Could not load drivers and vehicles");
         const data = await res.json();
-        
-        document.getElementById("userDisplay").innerText = "User: " + (data.currentUser || "Driver");
-        
-        bookingData = data;
-        const vSelect = document.getElementById("vehicle");
-        data.vehicles.forEach(v => vSelect.innerHTML += `<option value="${v.registration}">${v.registration}</option>`);
-
-        const dSelects = [document.getElementById("driver1"), document.getElementById("driver2"), document.getElementById("driver3")];
-        data.drivers.forEach(d => {
-            const val = JSON.stringify({name: d.name, surname: d.surname, idNumber: d.idNumber});
-            dSelects.forEach(sel => sel.innerHTML += `<option value='${val}'>${d.name} ${d.surname}</option>`);
-        });
-        
-        updateSupervisorPanel(); // Initialize panel
-        
-        document.getElementById("loader").style.display = "none";
+        byId("userDisplay").textContent = data.currentUser;
+        byId("teamLink").hidden = !data.isManager;
+        byId("signOutBtn").onclick = async () => {
+            await logOut();
+            window.location.replace("/login.html");
+        };
+        fillLists(data);
+        depotChanged();
+        byId("loader").hidden = true;
     } catch (e) {
         console.error("Initialization failed:", e);
-        document.querySelector(".loader-bar").outerHTML = "<p>Could not load. Check your connection and refresh.</p>";
+        if (!e.signIn) document.querySelector(".loader-bar").outerHTML = "<p>The booking page could not load. Check your connection and refresh.</p>";
     }
 }
 
-function toggleShift() {
-    const depot = document.getElementById("depot").value;
-    const shift = document.getElementById("shift");
-    shift.disabled = (depot === "Brima");
-    if (depot === "Brima") shift.value = "Night";
-    
-    updateSupervisorPanel(); // Update panel
-}
+async function sendBooking(event) {
+    event.preventDefault();
+    say("");
+    const missing = !byId("vehicle").value ? ["vehicle", "Choose a vehicle."] : !byId("driver1").value ? ["driver1", "Choose the primary driver."] : null;
+    if (missing) {
+        say(missing[1]);
+        byId(missing[0]).focus();
+        return;
+    }
+    const crew = PEOPLE.map(id => byId(id).value).filter(Boolean);
+    if (new Set(crew).size < crew.length) return say("The same person is chosen twice. Change one of them.");
 
-async function submitBooking() {
-    const open = Object.values(voicePending);
-    if (open.length) return alert(`Please choose first: ${open.join(", ")}`);
-    if (!document.getElementById("vehicle").value) return alert("Please choose a vehicle.");
-    if (!document.getElementById("driver1").value) return alert("Please choose the primary driver.");
-
-    const depot = document.getElementById("depot").value;
-    const shift = document.getElementById("shift").value;
-    
-    const supervisorNumbers = SUPERVISOR_NUMBERS?.[depot]?.[shift] ?? [];
-
-    const payload = {
-        depot: depot,
-        shift: shift,
-        vehicle: document.getElementById("vehicle").value,
-        drivers: [
-            JSON.parse(document.getElementById("driver1").value),
-            ...(document.getElementById("driver2").value ? [JSON.parse(document.getElementById("driver2").value)] : []),
-            ...(document.getElementById("driver3").value ? [JSON.parse(document.getElementById("driver3").value)] : [])
-        ],
-        supervisorNumbers: supervisorNumbers
-    };
-
-    const button = document.getElementById("submitBtn");
+    const depot = chosen("depot"), shift = chosen("shift"), vehicle = byId("vehicle").value;
+    const button = byId("submitBtn");
     button.disabled = true;
+    button.textContent = "Sending…";
     try {
-        const res = await authFetch(`${API_BASE}/api/book`, {
+        const res = await authFetch("/api/book", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+                depot, shift, vehicle,
+                drivers: crew.map(value => JSON.parse(value)),
+                supervisorNumbers: SUPERVISOR_NUMBERS[depot]?.[shift] ?? []
+            })
         });
-
-        if (res.ok) alert("Booking submitted and email sent!");
-        else {
+        if (res.ok) {
+            say(`Booking sent: ${vehicle} to ${depot}, ${shift.toLowerCase()} shift.`, true);
+            ["vehicle", ...PEOPLE].forEach(id => { byId(id).value = ""; }); // so it is not sent twice
+        } else {
             const reply = await res.json().catch(() => ({}));
-            alert("Booking failed. " + (reply.error || "Please try again."));
+            say("Booking failed. " + (reply.error || "Try again."));
         }
     } catch (e) {
         console.error(e);
-        if (e.signIn) return; // refused before anything was sent; the login page is opening
-        alert("Could not confirm the booking. Check your connection and check with the office before sending it again.");
+        if (!e.signIn) say("Could not confirm the booking. Check your connection, and check with the office before sending it again.");
     } finally {
         button.disabled = false;
+        button.textContent = "Send booking";
     }
 }
 
-setupVoice();
+document.querySelectorAll('input[name="depot"]').forEach(el => el.addEventListener("change", depotChanged));
+document.querySelectorAll('input[name="shift"]').forEach(el => el.addEventListener("change", showSupervisors));
+byId("bookingForm").addEventListener("submit", sendBooking);
+byId("bookingForm").addEventListener("change", () => say(""));
 initUI();
 </script>
 </body>

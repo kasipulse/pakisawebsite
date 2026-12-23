@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team - Pakisa</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon.png">
+    <meta name="theme-color" content="#0b2a5b">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+    <div class="topbar-row">
+        <img class="logo" src="/logo.png" width="332" height="144" alt="Pakisa Express Logistics">
+        <div class="account-links"><a href="/dashboard.html">Back to booking</a></div>
+    </div>
+    <svg class="sweep" viewBox="0 0 1000 18" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16 Q620 15 1000 0 V7 Q640 17 0 16Z" fill="#c6a75e"/><path d="M0 16 Q640 17 1000 5 V18 H0Z" fill="#0b2a5b"/></svg>
+</header>
+<main class="wrap">
+    <h1>Team</h1>
+    <p class="intro">Everyone here can send bookings. Their name goes on each one.</p>
+    <p id="loading">Loading…</p>
+    <div id="content" class="team" hidden>
+        <section class="panel">
+            <h2>Add someone or set a new password</h2>
+            <form id="addForm" autocomplete="off">
+                <label class="field">Name <input id="name" maxlength="60" required></label>
+                <label class="field">Email <small>(does not need a real mailbox)</small> <input id="email" type="email" autocapitalize="none" autocomplete="off" required></label>
+                <label class="field">Password <small>(at least 8 characters)</small> <input id="password" type="text" minlength="8" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
+                <button class="button" id="addBtn">Save person</button>
+            </form>
+            <div class="message" id="message" role="status"></div>
+            <p class="note">Give each person a different password. If someone forgets theirs, save them again with the same email and a new password.</p>
+        </section>
+        <section class="panel">
+            <h2>Who can book</h2>
+            <div id="list"></div>
+        </section>
+    </div>
+</main>
+<script type="module">
+    const byId = id => document.getElementById(id);
+    const say = (text, bad) => { byId("message").textContent = text; byId("message").classList.toggle("ok", !bad); };
+    let authFetch;
+
+    async function post(url, body) {
+        const res = await authFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const reply = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(reply.error || "That did not work. Try again.");
+    }
+
+    async function load() {
+        const res = await authFetch("/api/team");
+        if (!res.ok) throw new Error("Could not load the team. Refresh the page.");
+        const { isManager, team } = await res.json();
+        if (!isManager) { byId("loading").textContent = "Only a manager can change the team."; return; }
+        byId("loading").hidden = true;
+        byId("content").hidden = false;
+        const list = byId("list");
+        list.textContent = team.length ? "" : "Nobody added yet.";
+        for (const person of team) {
+            const row = document.createElement("div"), who = document.createElement("div"), email = document.createElement("small"), remove = document.createElement("button");
+            row.className = "row person";
+            who.textContent = person.name || "No name";
+            email.textContent = person.email;
+            who.appendChild(email);
+            remove.type = "button";
+            remove.className = "link";
+            remove.textContent = "Remove";
+            remove.setAttribute("aria-label", `Remove ${person.name}`);
+            remove.onclick = async () => {
+                if (!confirm(`Remove ${person.name}? They will not be able to book any more.`)) return;
+                remove.disabled = true;
+                try { await post("/api/team/remove", { uid: person.uid }); say(`${person.name} was removed.`); await load(); }
+                catch (err) { say(err.message, true); remove.disabled = false; }
+            };
+            row.append(who, remove);
+            list.appendChild(row);
+        }
+    }
+
+    byId("addForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const name = byId("name").value.trim();
+        byId("addBtn").disabled = true;
+        try {
+            await post("/api/team", { name, email: byId("email").value, password: byId("password").value });
+            byId("addForm").reset();
+            say(`${name} can now sign in and book.`);
+            await load();
+        } catch (err) { say(err.message, true); }
+        byId("addBtn").disabled = false;
+    });
+
+    try {
+        ({ authFetch } = await import("/auth.js"));
+        await load();
+    } catch (err) {
+        console.error(err);
+        if (!err.signIn) byId("loading").textContent = "Could not load. Check your connection and refresh.";
+    }
+</script>
+</body>
+</html>
