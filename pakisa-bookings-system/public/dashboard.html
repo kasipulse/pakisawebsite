@@ -169,6 +169,13 @@ function setField(id, value) {
     delete voicePending[id];
 }
 
+// Two people with the same name are told apart by the end of their ID number.
+function driverLabel(d, options) {
+    const name = `${d.name} ${d.surname}`;
+    const same = options.filter(o => `${o.name} ${o.surname}`.toLowerCase() === name.toLowerCase());
+    return same.length > 1 ? `${name} (ID ends ${String(d.idNumber ?? "").slice(-4) || "missing"})` : name;
+}
+
 function applyVoice(texts) {
     const r = PakisaVoice.parseBest(texts, bookingData);
     const warnings = [], questions = [];
@@ -195,7 +202,7 @@ function applyVoice(texts) {
             const p = r.people[i];
             if (!p) return;
             if (p.sure) setField(id, driverValue(p.options[0]));
-            else questions.push({ id, said: p.said, options: p.options.map(d => [`${d.name} ${d.surname}`, driverValue(d)]) });
+            else questions.push({ id, said: p.said, options: p.options.map(d => [driverLabel(d, p.options), driverValue(d)]) });
         });
         if (r.people.length > 3) warnings.push("I heard more than 3 people. Only the first 3 are filled in.");
     }

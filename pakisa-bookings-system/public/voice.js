@@ -118,7 +118,15 @@
         return { people, unknown };
     }
 
-    function parseBooking(text, { drivers, vehicles }) {
+    // The same record saved twice is one choice, not a question.
+    function unique(list, key) {
+        const seen = new Set();
+        return list.filter(x => !seen.has(key(x)) && seen.add(key(x)));
+    }
+
+    function parseBooking(text, data) {
+        const vehicles = unique(data.vehicles, v => norm(v.registration));
+        const drivers = unique(data.drivers, d => [norm(d.name), norm(d.surname), norm(d.idNumber)].join("|"));
         let s = " " + words(text).join(" ") + " ";
         const take = re => { const hit = re.test(s); s = s.replace(new RegExp(re.source, "g"), " | "); return hit; };
 
