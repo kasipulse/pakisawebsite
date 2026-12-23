@@ -3,46 +3,46 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pakisa Team</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { margin: 0; padding: 20px; font-family: -apple-system, sans-serif; background: #ffffff; color: #1f2937; }
-        main { max-width: 500px; margin: auto; }
-        h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
-        a { color: #2563eb; }
-        label { display: block; font-size: 14px; margin-bottom: 14px; }
-        input { display: block; width: 100%; margin-top: 6px; padding: 14px; font-size: 16px; border: 1px solid #9ca3af; border-radius: 8px; }
-        button { padding: 14px; font-size: 16px; cursor: pointer; background: #2563eb; color: #ffffff; border: 1px solid #2563eb; border-radius: 8px; }
-        button:disabled { opacity: 0.6; }
-        #addBtn { width: 100%; }
-        .person { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
-        .person small { display: block; color: #4b5563; overflow-wrap: anywhere; }
-        .person button { background: #ffffff; color: #b91c1c; border-color: #b91c1c; padding: 10px 12px; font-size: 14px; }
-        #message { min-height: 24px; margin-top: 14px; font-weight: 600; line-height: 1.5; }
-        .hint { font-size: 14px; color: #4b5563; line-height: 1.5; }
-    </style>
+    <title>Team - Pakisa</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon.png">
+    <meta name="theme-color" content="#0b2a5b">
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<main>
-    <a href="/dashboard.html">Back to booking</a>
+
+<header class="topbar">
+    <div class="topbar-row">
+        <img class="logo" src="/logo.png" width="332" height="144" alt="Pakisa Express Logistics">
+        <div class="account-links"><a href="/dashboard.html">Back to booking</a></div>
+    </div>
+    <svg class="sweep" viewBox="0 0 1000 18" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16 Q620 15 1000 0 V7 Q640 17 0 16Z" fill="#c6a75e"/><path d="M0 16 Q640 17 1000 5 V18 H0Z" fill="#0b2a5b"/></svg>
+</header>
+<main class="wrap">
     <h1>Team</h1>
+    <p class="intro">Everyone here can send bookings. Their name goes on each one.</p>
     <p id="loading">Loading…</p>
-    <div id="content" hidden>
-        <form id="addForm" autocomplete="off">
-            <label>Name <input id="name" maxlength="60" required></label>
-            <label>Email <input id="email" type="email" autocapitalize="none" autocomplete="off" required></label>
-            <label>Password (at least 8 characters) <input id="password" type="text" minlength="8" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
-            <button id="addBtn">Save person</button>
-        </form>
-        <div id="message" role="status"></div>
-        <p class="hint">Give each person a different password. The email does not need a real mailbox. If someone forgets their password, save them again with the same email and a new one.</p>
-        <h2>Who can book</h2>
-        <div id="list"></div>
+    <div id="content" class="team" hidden>
+        <section class="panel">
+            <h2>Add someone or set a new password</h2>
+            <form id="addForm" autocomplete="off">
+                <label class="field">Name <input id="name" maxlength="60" required></label>
+                <label class="field">Email <small>(does not need a real mailbox)</small> <input id="email" type="email" autocapitalize="none" autocomplete="off" required></label>
+                <label class="field">Password <small>(at least 8 characters)</small> <input id="password" type="text" minlength="8" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
+                <button class="button" id="addBtn">Save person</button>
+            </form>
+            <div class="message" id="message" role="status"></div>
+            <p class="note">Give each person a different password. If someone forgets theirs, save them again with the same email and a new password.</p>
+        </section>
+        <section class="panel">
+            <h2>Who can book</h2>
+            <div id="list"></div>
+        </section>
     </div>
 </main>
 <script type="module">
     const byId = id => document.getElementById(id);
-    const say = (text, bad) => { byId("message").textContent = text; byId("message").style.color = bad ? "#b91c1c" : "#15803d"; };
+    const say = (text, bad) => { byId("message").textContent = text; byId("message").classList.toggle("ok", !bad); };
     let authFetch;
 
     async function post(url, body) {
@@ -62,11 +62,12 @@
         list.textContent = team.length ? "" : "Nobody added yet.";
         for (const person of team) {
             const row = document.createElement("div"), who = document.createElement("div"), email = document.createElement("small"), remove = document.createElement("button");
-            row.className = "person";
+            row.className = "row person";
             who.textContent = person.name || "No name";
             email.textContent = person.email;
             who.appendChild(email);
             remove.type = "button";
+            remove.className = "link";
             remove.textContent = "Remove";
             remove.setAttribute("aria-label", `Remove ${person.name}`);
             remove.onclick = async () => {

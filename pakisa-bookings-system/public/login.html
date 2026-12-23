@@ -3,32 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pakisa Login</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; font-family: sans-serif; background: #f3f4f6; color: #1f2937; }
-        main { width: 100%; max-width: 360px; }
-        h1 { font-size: 22px; margin: 0 0 20px; }
-        label { display: block; font-size: 14px; margin-bottom: 14px; }
-        input { display: block; width: 100%; margin-top: 6px; padding: 14px; font-size: 16px; border: 1px solid #9ca3af; border-radius: 8px; }
-        button { width: 100%; padding: 15px; font-size: 16px; cursor: pointer; background: #2563eb; color: white; border: 1px solid #2563eb; border-radius: 8px; }
-        button:disabled { opacity: 0.6; }
-        #googleBtn { background: white; color: #1f2937; border-color: #9ca3af; }
-        .or { text-align: center; margin: 16px 0; color: #4b5563; font-size: 14px; }
-        #message { margin-top: 16px; color: #b45309; line-height: 1.5; }
-    </style>
+    <title>Sign in - Pakisa</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/icon.png">
+    <meta name="theme-color" content="#0b2a5b">
+    <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<main>
-    <h1>Pakisa Booking</h1>
-    <form id="loginForm">
-        <label>Email <input id="email" type="email" autocomplete="username" autocapitalize="none" required></label>
-        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
-        <button id="loginBtn">Sign in</button>
-    </form>
-    <div class="or">or</div>
-    <button type="button" id="googleBtn">Sign in with Google</button>
-    <div id="message" role="alert"></div>
+
+<header class="topbar">
+    <div class="topbar-row"><img class="logo" src="/logo.png" width="332" height="144" alt="Pakisa Express Logistics"></div>
+    <svg class="sweep" viewBox="0 0 1000 18" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16 Q620 15 1000 0 V7 Q640 17 0 16Z" fill="#c6a75e"/><path d="M0 16 Q640 17 1000 5 V18 H0Z" fill="#0b2a5b"/></svg>
+</header>
+<main class="wrap login">
+    <h1>Sign in to book</h1>
+    <p class="intro">Use the login your manager gave you.</p>
+    <div class="panel">
+        <form id="loginForm">
+            <label class="field">Email <input id="email" type="email" autocomplete="username" autocapitalize="none" required></label>
+            <label class="field">Password <input id="password" type="password" autocomplete="current-password" required></label>
+            <button class="button" id="loginBtn">Sign in</button>
+        </form>
+        <div class="or">or</div>
+        <button type="button" class="button plain" id="googleBtn">Sign in with Google</button>
+        <div class="message" id="message" role="alert"></div>
+    </div>
 </main>
 <script type="module">
     const byId = id => document.getElementById(id);
