@@ -12,7 +12,10 @@ export const currentUser = () => new Promise(resolve => {
     const stop = onAuthStateChanged(auth, user => { stop(); resolve(user); });
 });
 
-export const signIn = () => signInWithPopup(auth, new GoogleAuthProvider());
+// Always ask which Google account to use, so nobody gets stuck on the wrong one.
+const google = new GoogleAuthProvider();
+google.setCustomParameters({ prompt: "select_account" });
+export const signIn = () => signInWithPopup(auth, google);
 export const signInWithPassword = (email, password) => signInWithEmailAndPassword(auth, email, password);
 export const logOut = () => signOut(auth);
 
