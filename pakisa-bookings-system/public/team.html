@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pakisa Team</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 20px; font-family: -apple-system, sans-serif; background: #ffffff; color: #1f2937; }
+        main { max-width: 500px; margin: auto; }
+        h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 28px; }
+        a { color: #2563eb; }
+        label { display: block; font-size: 14px; margin-bottom: 14px; }
+        input { display: block; width: 100%; margin-top: 6px; padding: 14px; font-size: 16px; border: 1px solid #9ca3af; border-radius: 8px; }
+        button { padding: 14px; font-size: 16px; cursor: pointer; background: #2563eb; color: #ffffff; border: 1px solid #2563eb; border-radius: 8px; }
+        button:disabled { opacity: 0.6; }
+        #addBtn { width: 100%; }
+        .person { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
+        .person small { display: block; color: #4b5563; overflow-wrap: anywhere; }
+        .person button { background: #ffffff; color: #b91c1c; border-color: #b91c1c; padding: 10px 12px; font-size: 14px; }
+        #message { min-height: 24px; margin-top: 14px; font-weight: 600; line-height: 1.5; }
+        .hint { font-size: 14px; color: #4b5563; line-height: 1.5; }
+    </style>
+</head>
+<body>
+<main>
+    <a href="/dashboard.html">Back to booking</a>
+    <h1>Team</h1>
+    <p id="loading">Loading…</p>
+    <div id="content" hidden>
+        <form id="addForm" autocomplete="off">
+            <label>Name <input id="name" maxlength="60" required></label>
+            <label>Email <input id="email" type="email" autocapitalize="none" autocomplete="off" required></label>
+            <label>Password (at least 8 characters) <input id="password" type="text" minlength="8" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
+            <button id="addBtn">Save person</button>
+        </form>
+        <div id="message" role="status"></div>
+        <p class="hint">Give each person a different password. The email does not need a real mailbox. If someone forgets their password, save them again with the same email and a new one.</p>
+        <h2>Who can book</h2>
+        <div id="list"></div>
+    </div>
+</main>
+<script type="module">
+    const byId = id => document.getElementById(id);
+    const say = (text, bad) => { byId("message").textContent = text; byId("message").style.color = bad ? "#b91c1c" : "#15803d"; };
+    let authFetch;
+
+    async function post(url, body) {
+        const res = await authFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const reply = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(reply.error || "That did not work. Try again.");
+    }
+
+    async function load() {
+        const res = await authFetch("/api/team");
+        if (!res.ok) throw new Error("Could not load the team. Refresh the page.");
+        const { isManager, team } = await res.json();
+        if (!isManager) { byId("loading").textContent = "Only a manager can change the team."; return; }
+        byId("loading").hidden = true;
+        byId("content").hidden = false;
+        const list = byId("list");
+        list.textContent = team.length ? "" : "Nobody added yet.";
+        for (const person of team) {
+            const row = document.createElement("div"), who = document.createElement("div"), email = document.createElement("small"), remove = document.createElement("button");
+            row.className = "person";
+            who.textContent = person.name || "No name";
+            email.textContent = person.email;
+            who.appendChild(email);
+            remove.type = "button";
+            remove.textContent = "Remove";
+            remove.setAttribute("aria-label", `Remove ${person.name}`);
+            remove.onclick = async () => {
+                if (!confirm(`Remove ${person.name}? They will not be able to book any more.`)) return;
+                remove.disabled = true;
+                try { await post("/api/team/remove", { uid: person.uid }); say(`${person.name} was removed.`); await load(); }
+                catch (err) { say(err.message, true); remove.disabled = false; }
+            };
+            row.append(who, remove);
+            list.appendChild(row);
+        }
+    }
+
+    byId("addForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        const name = byId("name").value.trim();
+        byId("addBtn").disabled = true;
+        try {
+            await post("/api/team", { name, email: byId("email").value, password: byId("password").value });
+            byId("addForm").reset();
+            say(`${name} can now sign in and book.`);
+            await load();
+        } catch (err) { say(err.message, true); }
+        byId("addBtn").disabled = false;
+    });
+
+    try {
+        ({ authFetch } = await import("/auth.js"));
+        await load();
+    } catch (err) {
+        console.error(err);
+        if (!err.signIn) byId("loading").textContent = "Could not load. Check your connection and refresh.";
+    }
+</script>
+</body>
+</html>

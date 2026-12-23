@@ -12,6 +12,7 @@
         .header-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #e5e7eb; }
         .user-tag { font-size: 12px; color: #2563eb; font-weight: bold; }
         .admin-actions a { margin-left: 10px; text-decoration: none; font-size: 18px; }
+        .admin-actions #teamLink { font-size: 14px; font-weight: bold; color: #2563eb; margin-right: 10px; }
         #signOutBtn { width: auto; margin: 0; padding: 8px 12px; background: #ffffff; color: #374151; border: 1px solid #d1d5db; font-size: 13px; }
         select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #d1d5db; background: #ffffff; color: #1f2937; }
         button { background: #2563eb; color: white; font-weight: bold; cursor: pointer; border: none; }
@@ -65,6 +66,7 @@
     <div class="header-info">
         <div class="user-tag" id="userDisplay">Loading User...</div>
         <div class="admin-actions">
+            <a href="/team.html" id="teamLink" hidden>Team</a>
             <button type="button" id="signOutBtn">Sign out</button>
             <a href="tel:0658177124">📞</a>
             <a href="sms:0658177124">💬</a>
@@ -315,6 +317,7 @@ async function initUI() {
         document.getElementById("userDisplay").innerText = "User: " + (data.currentUser || "Driver");
         
         bookingData = data;
+        document.getElementById("teamLink").hidden = !data.isManager;
         const vSelect = document.getElementById("vehicle");
         data.vehicles.forEach(v => vSelect.innerHTML += `<option value="${v.registration}">${v.registration}</option>`);
 
